@@ -251,6 +251,28 @@ the 384-dot print area; reduce module/bar width or payload length.
 
 ## Development and validation
 
+### Quality-scale applicability
+
+- There are no integration-specific conditions or triggers, options flow, or
+  credentials to reauthenticate. Serialx does not use an HTTP web session.
+- Each entry represents one manually selected printer. The serial proxy or
+  adapter does not identify the attached printer model, so discovering the
+  proxy alone cannot reliably discover a printer or follow it to a new port.
+  There is no collection of dynamically added or stale child devices.
+- QR size and error correction are configuration entities. The receipt drafts,
+  print and paper controls, and status/fault entities are normal printer
+  functions. None are disabled by default: the available evidence does not
+  establish that any is rarely needed or noisy.
+- Connection failures are retried and shown through unavailable entities.
+  They do not identify a specific permanent configuration problem, so the
+  integration does not create a repair for an ordinary disconnection.
+
+The pinned serialx release is open source and published on PyPI with
+[verified GitHub Actions provenance](https://pypi.org/project/serialx/1.15.1/#provenance).
+The configured port identifier is not a physical printer identifier: aliases
+for one port can evade duplicate detection. Home Assistant brand assets and
+physical testing across supported hardware revisions remain to be verified.
+
 ```sh
 python3 -m unittest discover -s tests -p 'test_standalone.py' -v
 ```

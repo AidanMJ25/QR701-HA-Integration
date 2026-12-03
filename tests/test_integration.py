@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant import config_entries
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
@@ -184,6 +184,84 @@ async def test_print_button_uses_model_text_operation(hass: HomeAssistant, print
     entry.runtime_data.drafts["print_text"] = "Hello"
     await ReceiptPrinterButton(entry.runtime_data, entry, "print", "Print").async_press()
     assert printer["send"].await_args.args[0] == b"\x1b@Hello\n\n\n\n"
+
+
+@pytest.mark.parametrize(
+    ("key", "operation", "args"),
+    [
+        ("print_markdown", "print_markdown", ("receipt",)),
+        ("print_qr", "print_qr", ("qr", 5, "M")),
+        ("print_barcode", "print_barcode", ("1234",)),
+        ("feed", "feed", (3,)),
+        ("cut", "cut", (3,)),
+    ],
+)
+async def test_buttons_dispatch_operations(hass: HomeAssistant, printer, key, operation, args):
+    entry = await load(hass)
+    coordinator = entry.runtime_data
+    coordinator.drafts.update(print_text="receipt", qr_data="qr", barcode_data="1234")
+    with patch.object(coordinator, "async_print", new_callable=AsyncMock) as send:
+        await ReceiptPrinterButton(coordinator, entry, key, key).async_press()
+    send.assert_awaited_once_with(operation, *args)
+
+
+async def test_refresh_button_and_action(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    device = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0]
+    with patch.object(
+        entry.runtime_data, "async_request_refresh", new_callable=AsyncMock
+    ) as refresh:
+        await ReceiptPrinterButton(
+            entry.runtime_data, entry, "refresh_status", "Refresh"
+        ).async_press()
+        await hass.services.async_call(
+            DOMAIN, "refresh_status", {"device_id": device.id}, blocking=True
+        )
+    assert refresh.await_count == 2
+
+
+async def test_editable_controls(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    entities = {
+        state.domain: state.entity_id
+        for state in hass.states.async_all()
+        if state.domain in {"number", "select", "text"}
+    }
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": entities["number"], "value": 7}, blocking=True
+    )
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": entities["select"], "option": "H"}, blocking=True
+    )
+    await hass.services.async_call(
+        "text", "set_value", {"entity_id": entities["text"], "value": "hello"}, blocking=True
+    )
+    assert entry.runtime_data.qr_size == 7
+    assert entry.runtime_data.qr_error_correction == "H"
+    assert "hello" in entry.runtime_data.drafts.values()
+
+
+async def test_invalid_saved_size_falls_back_to_default(hass: HomeAssistant, printer):
+    with patch(
+        "custom_components.receipt_printer.number.ReceiptPrinterSize.async_get_last_state",
+        new_callable=AsyncMock,
+        return_value=State("number.old_size", "not-a-number"),
+    ):
+        entry = await load(hass)
+    assert entry.runtime_data.qr_size == 5
+
+
+async def test_sensor_reports_sending_during_print(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    sensor = hass.states.async_all("sensor")[0].entity_id
+
+    async def send(payload, on_sending):
+        on_sending()
+        assert hass.states.get(sensor).state == "sending"
+
+    printer["send"].side_effect = send
+    await entry.runtime_data.async_print("print_text", "hello")
+    assert hass.states.get(sensor).state == "idle"
 
 
 async def test_tx_only_has_no_fault_sensors(hass: HomeAssistant, printer):

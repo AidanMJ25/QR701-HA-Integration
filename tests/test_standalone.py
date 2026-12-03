@@ -98,6 +98,19 @@ class ProtocolTests(unittest.TestCase):
                 p.barcode_receipt(text, fmt)
         self.assertIn(b"\x1dkC\x0c123456789012", p.barcode_receipt("123456789012", "EAN13"))
 
+    def test_barcode_invalid_encoding_and_options(self):
+        with self.assertRaises(p.PrinterInputError) as error:
+            p.barcode_receipt("é")
+        self.assertEqual(error.exception.translation_key, "barcode_ascii")
+        with self.assertRaises(p.PrinterInputError) as error:
+            p.barcode_receipt("123", "unknown")
+        self.assertEqual(error.exception.translation_key, "invalid_barcode_options")
+
+    def test_markdown_escaped_and_fenced_content(self):
+        data = p.markdown_receipt(r"\*literal\*" + "\n\u0060\u0060\u0060\ncode\n\u0060\u0060\u0060")
+        self.assertIn(b"*literal*", data)
+        self.assertIn(b"code", data)
+
     def test_feed_limits(self):
         self.assertEqual(p.feed(3), b"\x1bd\x03")
         with self.assertRaises(ValueError):
@@ -177,6 +190,29 @@ class MemoryTransportTests(unittest.IsolatedAsyncioTestCase):
         self.printer.status_enabled = False
         self.assertIsNone(await self.printer.check())
         self.assertEqual(self.queries, [])
+
+    async def test_closed_transport_rejects_new_work(self):
+        await self.printer.close()
+        with self.assertRaises(ConnectionError):
+            await self.printer.check()
+
+    async def test_tx_only_detects_end_of_stream(self):
+        self.printer.status_enabled = False
+        await self.printer.check()
+        self.printer.reader.feed_eof()
+        with self.assertRaises(ConnectionError):
+            await self.printer.check()
+
+    async def test_fault_status_prevents_printing(self):
+        with patch.object(
+            self.printer,
+            "_status",
+            new_callable=AsyncMock,
+            return_value=p.PrinterStatus(False, False, True, False),
+        ):
+            with self.assertRaises(ConnectionError):
+                await self.printer.send(b"receipt", lambda: None)
+        self.assertEqual(self.received, b"")
 
     async def test_concurrent_jobs_are_not_interleaved(self):
         await asyncio.gather(

@@ -6,7 +6,7 @@ requires-python = ">=3.14.2"
 dependencies = ["serialx==1.15.1"]
 
 [project.optional-dependencies]
-test = ["pytest", "pytest-asyncio", "pytest-cov", "pytest-homeassistant-custom-component"]
+test = ["mypy", "pytest", "pytest-asyncio", "pytest-cov", "pytest-homeassistant-custom-component"]
 
 [tool.ruff]
 target-version = "py314"
