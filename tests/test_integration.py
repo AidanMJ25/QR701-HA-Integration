@@ -124,16 +124,21 @@ async def test_duplicate_port_is_rejected(hass: HomeAssistant, printer):
     printer["check"].assert_not_awaited()
 
 
-async def test_connection_loss_and_recovery(hass: HomeAssistant, printer):
+async def test_connection_loss_and_recovery(hass: HomeAssistant, printer, caplog):
     entry = await load(hass)
     coordinator = entry.runtime_data
     printer["check"].side_effect = OSError("private proxy URL")
     await coordinator.async_refresh()
     assert not coordinator.last_update_success
     assert all(state.state == "unavailable" for state in hass.states.async_all())
+    await coordinator.async_refresh()
     printer["check"].side_effect = None
     await coordinator.async_refresh()
     assert coordinator.last_update_success
+    messages = [record.getMessage() for record in caplog.records]
+    assert sum("Error fetching receipt_printer data" in message for message in messages) == 1
+    assert sum("Fetching receipt_printer data recovered" in message for message in messages) == 1
+    assert not any("private proxy URL" in message for message in messages)
 
 
 async def test_setup_entities_print_action_and_unload(hass: HomeAssistant, printer):
@@ -206,6 +211,50 @@ async def test_reconfigure_releases_exclusive_port(hass: HomeAssistant, printer)
     assert result["type"] is FlowResultType.ABORT
     assert entry.data["baudrate"] == 19200
     assert printer["close"].await_count >= 2
+
+
+async def test_reconfigure_rejects_port_owned_by_another_entry(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    other = MockConfigEntry(domain=DOMAIN, data=DATA | {"device": "/dev/other"})
+    other.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], DATA | {"device": "/dev/other"}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert entry.data == DATA
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+
+
+async def test_reconfigure_unload_failure(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+    )
+    with patch.object(hass.config_entries, "async_unload", return_value=False):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "cannot_unload"
+    assert entry.state is config_entries.ConfigEntryState.LOADED
+
+
+async def test_reconfigure_failure_restores_original_entry(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "reconfigure", "entry_id": entry.entry_id}
+    )
+    printer["check"].side_effect = [TimeoutError(), IDLE]
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], DATA | {"baudrate": 19200}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "no_response"}
+    assert entry.data == DATA
+    assert entry.state is config_entries.ConfigEntryState.LOADED
 
 
 async def test_model_dropdown(hass: HomeAssistant, printer):

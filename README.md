@@ -20,6 +20,12 @@ printing library.
 Both models use the same installation and setup screen. For RP326 wiring, see
 [the RP326 guide](docs/rp326.md).
 
+The drivers are based on the available protocol information; physical output and
+status still need verification on each model and firmware revision. Other printer
+models, USB printer-class devices, and network printers have not been verified
+and are not currently supported. ESC/POS compatibility alone is not a guarantee
+of compatibility with either driver.
+
 ## Requirements
 
 - Home Assistant **2026.11 or newer**. This targets its `SerialPortSelector`,
@@ -234,6 +240,12 @@ the 384-dot print area; reduce module/bar width or payload length.
 - Status is polled every 30 seconds. Broken connections are reopened on the next
   poll/action. A status timeout closes the port to discard untagged late replies.
 - A failed or partially transmitted print is **never automatically replayed**.
+- Serial ports are selected manually. The serial connection does not provide a
+  reliable printer identity, so the integration cannot discover a printer or
+  track it when its port changes. Reconfigure the entry if the port changes.
+  Duplicate checks compare the selected port identifier; two aliases for the
+  same physical port may not be recognized as duplicates. Use one stable port
+  identifier and configure each physical printer only once.
 - Use the integration's **Reconfigure** menu to change the port, baud, or status
   option. Existing ESPHome entity IDs will not migrate; update your automations.
 
