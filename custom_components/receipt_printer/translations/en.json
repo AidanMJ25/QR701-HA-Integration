@@ -5,6 +5,13 @@
       "user": {
         "title": "Connect printer",
         "description": "Choose your printer model and serial port. Match the baud rate to your printer. Turn off hardware status if only the transmit wire is connected.",
+        "data_description": {
+          "model": "Select the printer model; capabilities depend on the model.",
+          "name": "Name used for this printer in Home Assistant.",
+          "device": "Select the printer's local serial port or ESPHome serial proxy.",
+          "baudrate": "Match the printer's configured baud rate.",
+          "status_enabled": "Requires a working return connection from the printer. Disable for transmit-only wiring."
+        },
         "data": {
           "name": "Printer name",
           "device": "Serial port",
@@ -16,6 +23,13 @@
       "reconfigure": {
         "title": "Reconfigure printer",
         "description": "Choose your printer model and serial port. Match the baud rate to your printer. Turn off hardware status if only the transmit wire is connected.",
+        "data_description": {
+          "model": "Select the printer model; capabilities depend on the model.",
+          "name": "Name used for this printer in Home Assistant.",
+          "device": "Select the printer's local serial port or ESPHome serial proxy.",
+          "baudrate": "Match the printer's configured baud rate.",
+          "status_enabled": "Requires a working return connection from the printer. Disable for transmit-only wiring."
+        },
         "data": {
           "name": "Printer name",
           "device": "Serial port",

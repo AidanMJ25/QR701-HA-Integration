@@ -5,6 +5,8 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from .const import CONF_STATUS
 from .entity import ReceiptPrinterEntity
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     if entry.data[CONF_STATUS]:

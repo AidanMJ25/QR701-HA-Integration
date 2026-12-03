@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_c
 
 from custom_components.receipt_printer.button import ReceiptPrinterButton
 from custom_components.receipt_printer.const import DOMAIN
+from custom_components.receipt_printer.diagnostics import async_get_config_entry_diagnostics
 from custom_components.receipt_printer.protocol import PrinterStatus
 
 DATA = {
@@ -22,6 +23,16 @@ DATA = {
     "status_enabled": True,
 }
 IDLE = PrinterStatus(False, False, False, False)
+
+
+async def test_diagnostics_excludes_sensitive_data(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    entry.runtime_data.drafts["print_text"] = "private receipt"
+    result = await async_get_config_entry_diagnostics(hass, entry)
+    assert result["model"] == "qr701"
+    assert result["status"] == "idle"
+    assert DATA["device"] not in str(result)
+    assert "private receipt" not in str(result)
 
 
 @pytest.fixture(autouse=True)

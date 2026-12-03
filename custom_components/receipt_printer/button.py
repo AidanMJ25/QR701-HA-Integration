@@ -4,6 +4,8 @@ from homeassistant.components.button import ButtonEntity
 
 from .entity import ReceiptPrinterEntity
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     if entry.runtime_data.capabilities.supports_cut:

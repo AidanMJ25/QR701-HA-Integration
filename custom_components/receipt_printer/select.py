@@ -1,9 +1,12 @@
 """QR error-correction control."""
 
 from homeassistant.components.select import SelectEntity
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .entity import ReceiptPrinterEntity
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -11,6 +14,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class ReceiptPrinterCorrection(ReceiptPrinterEntity, SelectEntity, RestoreEntity):
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_options = ["L", "M", "Q", "H"]
     _attr_icon = "mdi:qrcode"
 

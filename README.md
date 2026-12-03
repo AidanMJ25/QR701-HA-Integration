@@ -100,6 +100,29 @@ ESPHome external-component repository is separate and remains available.
 
 Controls follow the selected model. Use **Reconfigure** to change the model.
 
+## Removal
+
+In **Settings → Devices & services**, open Thermal Receipt Printer and delete
+each printer entry. Remove the integration through HACS, or delete
+`custom_components/receipt_printer` if installed manually, then restart Home
+Assistant. If the serial proxy is no longer needed, remove its ESPHome
+configuration and flash the device again. Removing the entry does not remove
+automations that refer to its devices or actions; update or delete those separately.
+
+## Troubleshooting
+
+- If setup cannot open the port, check that the ESPHome device is online and
+  another integration is not using the same serial port.
+- If status times out, check printer power, baud rate and RX wiring. For
+  transmit-only wiring, disable hardware status in Reconfigure.
+- If a print fails, inspect the paper before retrying: part of the receipt may
+  already have printed. Check power, wiring and the selected model.
+
+## Use cases
+
+Use the print actions in automations to print shopping lists, order tickets or
+QR codes. The examples below can be placed in an automation's action sequence.
+
 ## Adding a printer model
 
 Each model has its own driver module under `custom_components/receipt_printer/models/`.

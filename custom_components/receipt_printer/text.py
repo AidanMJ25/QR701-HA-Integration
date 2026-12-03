@@ -5,6 +5,8 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .entity import ReceiptPrinterEntity
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(

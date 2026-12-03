@@ -1,9 +1,12 @@
 """QR module-size control."""
 
 from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .entity import ReceiptPrinterEntity
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -11,6 +14,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class ReceiptPrinterSize(ReceiptPrinterEntity, NumberEntity, RestoreEntity):
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_native_min_value = 1
     _attr_native_max_value = 16
     _attr_native_step = 1

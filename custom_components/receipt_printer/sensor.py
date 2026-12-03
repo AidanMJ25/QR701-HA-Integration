@@ -5,6 +5,8 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from .const import CONF_STATUS, STATUS_OPTIONS
 from .entity import ReceiptPrinterEntity
 
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([ReceiptPrinterStatus(entry.runtime_data, entry)])
