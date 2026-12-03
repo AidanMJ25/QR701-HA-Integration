@@ -12,6 +12,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import CONF_BAUDRATE, CONF_MODEL, CONF_STATUS, DEFAULT_MODEL, DOMAIN
 from .models import get_model
 from .printer import PrinterTransport
+from .protocol import PrinterInputError
 
 LOGGER = logging.getLogger(__name__)
 
@@ -53,8 +54,14 @@ class ReceiptPrinterCoordinator(DataUpdateCoordinator):
     async def async_print(self, operation, *args, **kwargs):
         try:
             payload = self.capabilities.encode(operation, *args, **kwargs)
+        except PrinterInputError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=err.translation_key
+            ) from err
         except ValueError as err:
-            raise ServiceValidationError(str(err)) from err
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="invalid_input"
+            ) from err
         try:
             await self.printer.send(payload, self._sending)
         except (

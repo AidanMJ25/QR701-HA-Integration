@@ -18,6 +18,14 @@ FEED = b"\n\n\n"
 NORMAL = b"\x1bE\x00\x1b5\x1b-\x00\x1bM\x00\x1b!\x00\x1ba\x00"
 
 
+class PrinterInputError(ValueError):
+    """Invalid user input with a stable translation key."""
+
+    def __init__(self, key: str, message: str) -> None:
+        super().__init__(message)
+        self.translation_key = key
+
+
 def clean_text(text: str) -> str:
     """Prevent user text from injecting ESC/POS or real-time commands."""
     return (
@@ -116,7 +124,7 @@ def markdown_receipt(text: str, columns: int = 32) -> bytes:
 
 def feed(lines: int) -> bytes:
     if not 0 <= lines <= 255:
-        raise ValueError("Feed must be between 0 and 255 lines")
+        raise PrinterInputError("invalid_feed", "Feed must be between 0 and 255 lines")
     return b"\x1bd" + bytes([lines])
 
 
@@ -128,7 +136,7 @@ def qr_receipt(text: str, size: int = 5, error_correction: str = "M") -> bytes:
         or error_correction not in "LMQH"
         or len(error_correction) != 1
     ):
-        raise ValueError("Invalid QR data, module size, or error correction")
+        raise PrinterInputError("invalid_qr", "Invalid QR data, module size, or error correction")
 
     def command(value: bytes) -> bytes:
         return b"\x1d(k" + len(value).to_bytes(2, "little") + value
@@ -151,28 +159,34 @@ def barcode_receipt(
 ) -> bytes:
     """Encode Function B barcodes, validating lengths and character sets."""
     if format not in BARCODES or not 1 <= height <= 255 or not 2 <= width <= 6:
-        raise ValueError("Invalid barcode format, height, or width")
+        raise PrinterInputError(
+            "invalid_barcode_options", "Invalid barcode format, height, or width"
+        )
     try:
         payload = text.encode("ascii")
     except UnicodeEncodeError as err:
-        raise ValueError("Barcode data must be ASCII") from err
+        raise PrinterInputError("barcode_ascii", "Barcode data must be ASCII") from err
     if not 1 <= len(payload) <= 252 or any(c < 32 or c > 126 for c in payload):
-        raise ValueError("Barcode data must contain 1 to 252 printable ASCII bytes")
+        raise PrinterInputError(
+            "barcode_length", "Barcode data must contain 1 to 252 printable ASCII bytes"
+        )
     lengths = {"UPC_A": (11, 12), "UPC_E": (6, 7, 8), "EAN13": (12, 13), "EAN8": (7, 8)}
     if format in lengths and (not text.isdigit() or len(text) not in lengths[format]):
-        raise ValueError("Invalid UPC/EAN digit count")
+        raise PrinterInputError("barcode_upc_ean", "Invalid UPC/EAN digit count")
     if format == "ITF" and (not text.isdigit() or len(text) % 2):
-        raise ValueError("ITF requires an even number of digits")
+        raise PrinterInputError("barcode_itf", "ITF requires an even number of digits")
     if format == "CODE39" and not re.fullmatch(r"[0-9A-Z .$/+%\-]+", text):
-        raise ValueError("Invalid Code 39 characters")
+        raise PrinterInputError("barcode_code39", "Invalid Code 39 characters")
     if format == "CODABAR" and not re.fullmatch(r"[A-D][0-9$:/+.\-]+[A-D]", text):
-        raise ValueError("Codabar requires A-D start and stop characters")
+        raise PrinterInputError("barcode_codabar", "Codabar requires A-D start and stop characters")
     if format == "CODE128":
         # Always use Code B; escape literal braces rather than interpreting
         # untrusted text as code-set switches or function characters.
         payload = b"{B" + payload.replace(b"{", b"{{")
     if len(payload) > 255:
-        raise ValueError("Encoded barcode exceeds the 255-byte command limit")
+        raise PrinterInputError(
+            "barcode_encoded_length", "Encoded barcode exceeds the 255-byte command limit"
+        )
     return (
         RESET
         + b"\x1dH"

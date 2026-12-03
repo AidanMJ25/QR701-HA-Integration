@@ -180,13 +180,14 @@ async def test_unknown_device_and_invalid_barcode(hass: HomeAssistant, printer):
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     assert len(devices) == 1
     device = devices[0]
-    with pytest.raises(ServiceValidationError):
+    with pytest.raises(ServiceValidationError) as exc_info:
         await hass.services.async_call(
             DOMAIN,
             "print_barcode",
             {"device_id": device.id, "text": "123", "format": "ITF"},
             blocking=True,
         )
+    assert exc_info.value.translation_key == "barcode_itf"
     printer["send"].assert_not_awaited()
 
 

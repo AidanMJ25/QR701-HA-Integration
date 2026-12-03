@@ -1,6 +1,19 @@
 {
   "title": "Thermal Receipt Printer",
   "exceptions": {
+    "invalid_input": {"message": "Invalid printer input. Check the action parameters."},
+    "invalid_feed": {"message": "Feed must be between 0 and 255 lines."},
+    "invalid_qr": {"message": "Invalid QR data, module size, or error correction."},
+    "invalid_barcode_options": {"message": "Invalid barcode format, height, or width."},
+    "barcode_ascii": {"message": "Barcode data must be ASCII."},
+    "barcode_length": {"message": "Barcode data must contain 1 to 252 printable ASCII bytes."},
+    "barcode_upc_ean": {"message": "Invalid UPC/EAN digit count."},
+    "barcode_itf": {"message": "ITF requires an even number of digits."},
+    "barcode_code39": {"message": "Invalid Code 39 characters."},
+    "barcode_codabar": {"message": "Codabar requires A-D start and stop characters."},
+    "barcode_encoded_length": {"message": "Encoded barcode exceeds the 255-byte command limit."},
+    "cut_unsupported": {"message": "Paper cutting is not available for this model."},
+    "operation_unsupported": {"message": "Unsupported printer operation."},
     "select_printer": {"message": "Select a loaded thermal printer device"},
     "print_failed": {"message": "Printer operation failed. Check the printer before retrying; a partial receipt may have printed."}
   },

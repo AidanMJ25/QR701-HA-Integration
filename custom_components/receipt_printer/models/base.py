@@ -41,11 +41,15 @@ class PrinterModel:
             "cut": lambda: protocol.cut(*args, **kwargs),
         }
         if operation == "cut" and not self.supports_cut:
-            raise ValueError(f"Paper cutting is not available for {self.label}")
+            raise protocol.PrinterInputError(
+                "cut_unsupported", "Paper cutting is not available for this model"
+            )
         try:
             return encoders[operation]()
         except KeyError as err:
-            raise ValueError(f"Unsupported printer operation: {operation}") from err
+            raise protocol.PrinterInputError(
+                "operation_unsupported", "Unsupported printer operation"
+            ) from err
 
     def parse_status(self, values: bytes):
         """Decode status replies; override when a model uses another format."""
