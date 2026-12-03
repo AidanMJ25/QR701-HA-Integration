@@ -1,6 +1,7 @@
 {
   "title": "Thermal Receipt Printer",
   "exceptions": {
+    "update_unreachable": {"message": "Cannot read printer; check power, wiring, port and status setting."},
     "invalid_input": {"message": "Invalid printer input. Check the action parameters."},
     "invalid_feed": {"message": "Feed must be between 0 and 255 lines."},
     "invalid_qr": {"message": "Invalid QR data, module size, or error correction."},

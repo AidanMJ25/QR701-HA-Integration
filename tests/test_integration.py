@@ -6,7 +6,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_component
 
@@ -139,6 +139,28 @@ async def test_connection_loss_and_recovery(hass: HomeAssistant, printer, caplog
     assert sum("Error fetching receipt_printer data" in message for message in messages) == 1
     assert sum("Fetching receipt_printer data recovered" in message for message in messages) == 1
     assert not any("private proxy URL" in message for message in messages)
+
+
+async def test_failed_print_reports_partial_receipt_and_recovers(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    printer["send"].side_effect = OSError("private proxy URL")
+    with pytest.raises(HomeAssistantError) as exc_info:
+        await entry.runtime_data.async_print("print_text", "hello")
+    assert exc_info.value.translation_key == "print_failed"
+    assert not entry.runtime_data.last_update_success
+    assert not entry.runtime_data.sending
+    printer["send"].side_effect = None
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.last_update_success
+
+
+async def test_model_validation_fallback_is_translated(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    with patch.object(type(entry.runtime_data.capabilities), "encode", side_effect=ValueError):
+        with pytest.raises(ServiceValidationError) as exc_info:
+            await entry.runtime_data.async_print("print_text", "hello")
+    assert exc_info.value.translation_key == "invalid_input"
+    printer["send"].assert_not_awaited()
 
 
 async def test_setup_entities_print_action_and_unload(hass: HomeAssistant, printer):

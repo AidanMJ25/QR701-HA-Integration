@@ -47,7 +47,7 @@ class ReceiptPrinterCoordinator(DataUpdateCoordinator):
         ):
             # Exception text may include a proxy URL/API key. Keep it out of logs.
             raise UpdateFailed(
-                "Cannot read printer; check power, wiring, port and status setting"
+                translation_domain=DOMAIN, translation_key="update_unreachable"
             ) from None
         return status
 
@@ -72,7 +72,9 @@ class ReceiptPrinterCoordinator(DataUpdateCoordinator):
             ValueError,
             serialx.SerialException,
         ):
-            self.async_set_update_error(UpdateFailed("Print failed; receipt may be incomplete"))
+            self.async_set_update_error(
+                UpdateFailed(translation_domain=DOMAIN, translation_key="print_failed")
+            )
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="print_failed"
             ) from None
