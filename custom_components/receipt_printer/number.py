@@ -19,7 +19,6 @@ class ReceiptPrinterSize(ReceiptPrinterEntity, NumberEntity, RestoreEntity):
     _attr_native_max_value = 16
     _attr_native_step = 1
     _attr_mode = NumberMode.BOX
-    _attr_icon = "mdi:qrcode"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry, "qr_size", "QR size")

@@ -24,7 +24,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class ReceiptPrinterText(ReceiptPrinterEntity, TextEntity, RestoreEntity):
     _attr_native_max = 255
     _attr_mode = TextMode.TEXT
-    _attr_icon = "mdi:text-box-edit-outline"
 
     def __init__(self, coordinator, entry, key, name):
         super().__init__(coordinator, entry, key, name)

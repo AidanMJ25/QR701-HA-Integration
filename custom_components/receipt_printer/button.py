@@ -26,8 +26,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class ReceiptPrinterButton(ReceiptPrinterEntity, ButtonEntity):
-    _attr_icon = "mdi:printer-pos"
-
     def __init__(self, coordinator, entry, key, name):
         super().__init__(coordinator, entry, key, name)
         self.key = key

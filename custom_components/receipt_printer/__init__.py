@@ -63,7 +63,9 @@ async def async_setup(hass, config):
             ]
         )
         if len(entries) != 1:
-            raise ServiceValidationError("Select a loaded thermal printer device")
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="select_printer"
+            )
         coordinator = entries[0].runtime_data
         if call.service == "refresh_status":
             await coordinator.async_request_refresh()

@@ -16,7 +16,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class ReceiptPrinterCorrection(ReceiptPrinterEntity, SelectEntity, RestoreEntity):
     _attr_entity_category = EntityCategory.CONFIG
     _attr_options = ["L", "M", "Q", "H"]
-    _attr_icon = "mdi:qrcode"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry, "qr_error_correction", "QR error correction")

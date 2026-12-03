@@ -15,7 +15,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class ReceiptPrinterStatus(ReceiptPrinterEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = STATUS_OPTIONS
-    _attr_icon = "mdi:printer-pos"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry, "status", "Status")

@@ -1,5 +1,37 @@
 {
   "title": "Thermal Receipt Printer",
+  "exceptions": {
+    "select_printer": {"message": "Select a loaded thermal printer device"},
+    "print_failed": {"message": "Printer operation failed. Check the printer before retrying; a partial receipt may have printed."}
+  },
+  "entity": {
+    "binary_sensor": {
+      "paper_out": {"name": "Paper out"},
+      "cover_open": {"name": "Cover"},
+      "error": {"name": "Error"}
+    },
+    "button": {
+      "print": {"name": "Print"},
+      "print_markdown": {"name": "Print Markdown"},
+      "print_qr": {"name": "Print QR"},
+      "print_barcode": {"name": "Print barcode"},
+      "feed": {"name": "Feed paper"},
+      "cut": {"name": "Cut paper"},
+      "refresh_status": {"name": "Refresh status"}
+    },
+    "number": {"qr_size": {"name": "QR size"}},
+    "select": {"qr_error_correction": {"name": "QR error correction"}},
+    "sensor": {"status": {"name": "Status", "state": {
+      "idle": "Idle", "sending": "Sending", "offline": "Offline",
+      "paper_out": "Paper out", "cover_open": "Cover open",
+      "error": "Error", "unknown": "Unknown"
+    }}},
+    "text": {
+      "print_text": {"name": "Print text"},
+      "qr_data": {"name": "QR data"},
+      "barcode_data": {"name": "Barcode data"}
+    }
+  },
   "config": {
     "step": {
       "user": {

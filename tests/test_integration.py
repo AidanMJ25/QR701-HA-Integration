@@ -6,7 +6,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import ConfigEntryNotReady, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_component
 
@@ -91,6 +91,49 @@ async def test_status_timeout_returns_form(hass: HomeAssistant, printer):
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "no_response"}
     printer["close"].assert_awaited_once()
+
+
+@pytest.mark.parametrize(
+    ("failure", "error"),
+    [
+        (ConfigEntryNotReady(), "proxy_not_ready"),
+        (ValueError(), "invalid_response"),
+        (OSError(), "cannot_connect"),
+    ],
+)
+async def test_flow_errors_can_recover(hass: HomeAssistant, printer, failure, error):
+    printer["check"].side_effect = failure
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}, data=DATA
+    )
+    assert result["errors"] == {"base": error}
+    printer["check"].side_effect = None
+    with patch("custom_components.receipt_printer.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+async def test_duplicate_port_is_rejected(hass: HomeAssistant, printer):
+    entry = MockConfigEntry(domain=DOMAIN, data=DATA)
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}, data=DATA
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    printer["check"].assert_not_awaited()
+
+
+async def test_connection_loss_and_recovery(hass: HomeAssistant, printer):
+    entry = await load(hass)
+    coordinator = entry.runtime_data
+    printer["check"].side_effect = OSError("private proxy URL")
+    await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert all(state.state == "unavailable" for state in hass.states.async_all())
+    printer["check"].side_effect = None
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
 
 
 async def test_setup_entities_print_action_and_unload(hass: HomeAssistant, printer):

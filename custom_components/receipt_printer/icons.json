@@ -1,0 +1,21 @@
+{
+  "entity": {
+    "button": {
+      "print": {"default": "mdi:printer-pos"},
+      "print_markdown": {"default": "mdi:printer-pos"},
+      "print_qr": {"default": "mdi:printer-pos"},
+      "print_barcode": {"default": "mdi:printer-pos"},
+      "feed": {"default": "mdi:printer-pos"},
+      "cut": {"default": "mdi:printer-pos"},
+      "refresh_status": {"default": "mdi:printer-pos"}
+    },
+    "number": {"qr_size": {"default": "mdi:qrcode"}},
+    "select": {"qr_error_correction": {"default": "mdi:qrcode"}},
+    "sensor": {"status": {"default": "mdi:printer-pos"}},
+    "text": {
+      "print_text": {"default": "mdi:text-box-edit-outline"},
+      "qr_data": {"default": "mdi:text-box-edit-outline"},
+      "barcode_data": {"default": "mdi:text-box-edit-outline"}
+    }
+  }
+}

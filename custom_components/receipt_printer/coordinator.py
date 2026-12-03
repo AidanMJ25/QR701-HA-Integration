@@ -67,8 +67,7 @@ class ReceiptPrinterCoordinator(DataUpdateCoordinator):
         ):
             self.async_set_update_error(UpdateFailed("Print failed; receipt may be incomplete"))
             raise HomeAssistantError(
-                "Printer operation failed. Check the printer before retrying; "
-                "a partial receipt may have printed."
+                translation_domain=DOMAIN, translation_key="print_failed"
             ) from None
         finally:
             self.sending = False
