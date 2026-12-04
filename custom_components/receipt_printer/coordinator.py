@@ -4,21 +4,24 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from typing import Any
 
 import serialx
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import CONF_BAUDRATE, CONF_MODEL, CONF_STATUS, DEFAULT_MODEL, DOMAIN
 from .models import get_model
 from .printer import PrinterTransport
-from .protocol import PrinterInputError
+from .protocol import PrinterInputError, PrinterStatus
+from .types import ReceiptPrinterConfigEntry
 
 LOGGER = logging.getLogger(__name__)
 
 
-class ReceiptPrinterCoordinator(DataUpdateCoordinator):
-    def __init__(self, hass, entry):
+class ReceiptPrinterCoordinator(DataUpdateCoordinator[PrinterStatus | None]):
+    def __init__(self, hass: HomeAssistant, entry: ReceiptPrinterConfigEntry) -> None:
         super().__init__(
             hass, LOGGER, name=DOMAIN, config_entry=entry, update_interval=timedelta(seconds=30)
         )
@@ -34,7 +37,7 @@ class ReceiptPrinterCoordinator(DataUpdateCoordinator):
         self.qr_size = 5
         self.qr_error_correction = "M"
 
-    async def _async_update_data(self):
+    async def _async_update_data(self) -> PrinterStatus | None:
         try:
             status = await self.printer.check()
         except (
@@ -51,7 +54,7 @@ class ReceiptPrinterCoordinator(DataUpdateCoordinator):
             ) from None
         return status
 
-    async def async_print(self, operation, *args, **kwargs):
+    async def async_print(self, operation: str, *args: Any, **kwargs: Any) -> None:
         try:
             payload = self.capabilities.encode(operation, *args, **kwargs)
         except PrinterInputError as err:
@@ -85,6 +88,6 @@ class ReceiptPrinterCoordinator(DataUpdateCoordinator):
 
     sending = False
 
-    def _sending(self):
+    def _sending(self) -> None:
         self.sending = True
         self.async_update_listeners()

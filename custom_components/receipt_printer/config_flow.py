@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import hashlib
 import os
+from collections.abc import Mapping
+from typing import Any
 
 import probatio as vol
 import serialx
-from homeassistant.config_entries import ConfigFlow
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_DEVICE, CONF_NAME
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.selector import (
+    SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
@@ -29,14 +33,17 @@ from .models import MODELS, PRINTER_MODELS, SUPPORTED_BAUDRATES
 from .printer import PrinterTransport
 
 
-def schema(defaults):
+def schema(defaults: Mapping[str, Any]) -> vol.Schema:
+    options: list[SelectOptionDict] = [
+        {"value": key, "label": label} for key, label in MODELS.items()
+    ]
     return vol.Schema(
         {
             vol.Required(
                 CONF_MODEL, default=defaults.get(CONF_MODEL, DEFAULT_MODEL)
             ): SelectSelector(
                 SelectSelectorConfig(
-                    options=[{"value": key, "label": label} for key, label in MODELS.items()],
+                    options=options,
                     mode=SelectSelectorMode.DROPDOWN,
                 )
             ),
@@ -55,7 +62,9 @@ def port_identity(device: str) -> str:
     return os.path.realpath(device) if device.startswith("/") else device
 
 
-async def port_is_configured(hass, device: str, excluding_entry_id: str | None = None) -> bool:
+async def port_is_configured(
+    hass: HomeAssistant, device: str, excluding_entry_id: str | None = None
+) -> bool:
     """Compare current and existing ports, including local symlink aliases."""
     entries = [
         entry.data[CONF_DEVICE]
@@ -71,7 +80,7 @@ async def port_is_configured(hass, device: str, excluding_entry_id: str | None =
 class ReceiptPrinterConfigFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
-    async def _validate(self, data):
+    async def _validate(self, data: dict[str, Any]) -> str | None:
         try:
             model = PRINTER_MODELS[data.get(CONF_MODEL, DEFAULT_MODEL)]
         except KeyError:
@@ -93,7 +102,7 @@ class ReceiptPrinterConfigFlow(ConfigFlow, domain=DOMAIN):
             await printer.close()
         return None
 
-    async def async_step_user(self, user_input=None):
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors = {}
         if user_input is not None:
             identity = await self.hass.async_add_executor_job(
@@ -111,7 +120,9 @@ class ReceiptPrinterConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user", data_schema=schema(user_input or {}), errors=errors
         )
 
-    async def async_step_reconfigure(self, user_input=None):
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
         errors = {}
         if user_input is not None:

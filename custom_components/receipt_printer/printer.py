@@ -8,7 +8,7 @@ from contextlib import suppress
 
 import serialx
 
-from .models import PrinterModel
+from .models.base import PrinterModel
 from .protocol import PrinterStatus
 
 
@@ -21,7 +21,7 @@ class PrinterTransport:
         self.status_enabled = status_enabled
         self.model = model
         self.reader: asyncio.StreamReader | None = None
-        self.writer = None
+        self.writer: asyncio.StreamWriter | None = None
         self.lock = asyncio.Lock()
         self.closed = False
 
@@ -58,6 +58,7 @@ class PrinterTransport:
         async with self.lock:
             try:
                 await self._connect()
+                assert self.reader is not None
                 if not self.status_enabled:
                     # Detect a disconnected proxy without inventing paper status.
                     if self.reader.at_eof() or self.reader.exception():
@@ -71,6 +72,7 @@ class PrinterTransport:
                 raise
 
     async def _status(self) -> PrinterStatus:
+        assert self.writer is not None and self.reader is not None
         values = bytearray()
         for query in self.model.status_queries:
             self.writer.write(query)
@@ -84,6 +86,7 @@ class PrinterTransport:
         async with self.lock:
             try:
                 await self._connect()
+                assert self.writer is not None
                 if self.status_enabled:
                     status = await self._status()
                     if status.state != "idle":

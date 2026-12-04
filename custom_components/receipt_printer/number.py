@@ -1,15 +1,21 @@
 """QR module-size control."""
 
 from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.helpers.entity import EntityCategory
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
+from .coordinator import ReceiptPrinterCoordinator
 from .entity import ReceiptPrinterEntity
+from .types import ReceiptPrinterConfigEntry
 
 PARALLEL_UPDATES = 0
 
 
-async def async_setup_entry(hass, entry, async_add_entities):
+async def async_setup_entry(
+    hass: HomeAssistant, entry: ReceiptPrinterConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
     async_add_entities([ReceiptPrinterSize(entry.runtime_data, entry)])
 
 
@@ -20,10 +26,12 @@ class ReceiptPrinterSize(ReceiptPrinterEntity, NumberEntity, RestoreEntity):
     _attr_native_step = 1
     _attr_mode = NumberMode.BOX
 
-    def __init__(self, coordinator, entry):
+    def __init__(
+        self, coordinator: ReceiptPrinterCoordinator, entry: ReceiptPrinterConfigEntry
+    ) -> None:
         super().__init__(coordinator, entry, "qr_size", "QR size")
 
-    async def async_added_to_hass(self):
+    async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         if state := await self.async_get_last_state():
             try:
@@ -32,9 +40,9 @@ class ReceiptPrinterSize(ReceiptPrinterEntity, NumberEntity, RestoreEntity):
                 pass
 
     @property
-    def native_value(self):
+    def native_value(self) -> int:
         return self.coordinator.qr_size
 
-    async def async_set_native_value(self, value):
+    async def async_set_native_value(self, value: float) -> None:
         self.coordinator.qr_size = int(value)
         self.async_write_ha_state()

@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import probatio as vol
 from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
 from .const import BARCODES, DOMAIN
 from .coordinator import ReceiptPrinterCoordinator
+from .types import ReceiptPrinterConfigEntry
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -22,10 +26,10 @@ PLATFORMS = [
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_setup(hass, config):
+async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     """Register actions once, independent of device load/unload order."""
     common = {vol.Required("device_id"): str}
-    specs = {
+    specs: dict[str, dict[Any, Any]] = {
         "print_text": {vol.Required("text"): vol.All(str, vol.Length(max=32768))},
         "print_markdown": {vol.Required("text"): vol.All(str, vol.Length(max=32768))},
         "print_qr": {
@@ -49,7 +53,7 @@ async def async_setup(hass, config):
         "refresh_status": {},
     }
 
-    async def handle(call):
+    async def handle(call: ServiceCall) -> None:
         device = dr.async_get(hass).async_get(call.data["device_id"])
         entries = (
             []
@@ -79,7 +83,7 @@ async def async_setup(hass, config):
     return True
 
 
-async def async_setup_entry(hass, entry):
+async def async_setup_entry(hass: HomeAssistant, entry: ReceiptPrinterConfigEntry) -> bool:
     coordinator = ReceiptPrinterCoordinator(hass, entry)
     try:
         await coordinator.async_config_entry_first_refresh()
@@ -91,7 +95,7 @@ async def async_setup_entry(hass, entry):
     return True
 
 
-async def async_unload_entry(hass, entry):
+async def async_unload_entry(hass: HomeAssistant, entry: ReceiptPrinterConfigEntry) -> bool:
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await entry.runtime_data.printer.close()
     return unload_ok

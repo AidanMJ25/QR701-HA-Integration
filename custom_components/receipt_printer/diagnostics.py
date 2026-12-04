@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+
 from .const import CONF_BAUDRATE, CONF_MODEL, CONF_STATUS, DEFAULT_MODEL
+from .types import ReceiptPrinterConfigEntry
 
 
-async def async_get_config_entry_diagnostics(hass, entry):
+async def async_get_config_entry_diagnostics(
+    hass: HomeAssistant, entry: ReceiptPrinterConfigEntry
+) -> dict[str, Any]:
     """Return configuration and status without port URLs or receipt contents."""
     coordinator = entry.runtime_data
     status = coordinator.data

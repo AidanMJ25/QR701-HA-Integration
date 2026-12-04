@@ -11,7 +11,7 @@ jobs:
       - run: pip install serialx==1.15.1 ruff mypy pytest pytest-asyncio pytest-cov pytest-homeassistant-custom-component
       - run: ruff check custom_components tests
       - run: ruff format --check custom_components tests
-      - run: mypy --strict --follow-imports=silent custom_components/receipt_printer/protocol.py
+      - run: mypy --strict --follow-imports=silent custom_components/receipt_printer
       - run: coverage run --source=custom_components/receipt_printer -m unittest discover -s tests -p 'test_standalone*.py' -v
       - run: coverage run --append --source=custom_components/receipt_printer -m pytest tests/test_integration*.py -v
       - run: coverage report -m
