@@ -106,7 +106,35 @@ ESPHome external-component repository is separate and remains available.
 
 ## Controls
 
-Controls follow the selected model. Use **Reconfigure** to change the model.
+Each printer appears as a device with the following entities. Use **Reconfigure**
+to change its model, port, baud rate, or hardware-status setting.
+
+| Entity | Type | Function |
+| --- | --- | --- |
+| Print text | Text input | Receipt draft used by **Print** and **Print Markdown**. |
+| QR data | Text input | Draft used by **Print QR**. |
+| Barcode data | Text input | Draft used by **Print barcode**. |
+| Print | Button | Prints the Print text draft as plain text. |
+| Print Markdown | Button | Prints the Print text draft with supported Markdown formatting. |
+| Print QR | Button | Prints the QR data draft using the QR size and error correction settings. |
+| Print barcode | Button | Prints the Barcode data draft as a Code 128 barcode. |
+| Feed paper | Button | Feeds three lines of paper. |
+| Cut paper | Button | Feeds three lines and cuts the paper; available for the Rongta RP326 only. |
+| Refresh status | Button | Checks the connection and refreshes hardware status when enabled. |
+| QR size | Setting | Sets the QR module size from 1 to 16 for the Print QR button; default 5. |
+| QR error correction | Setting | Sets error correction to L, M, Q, or H for the Print QR button; default M. |
+| Status | Sensor | Shows printer status, or `sending` while data is being transmitted. `sending` does not confirm that printing has mechanically finished. |
+| Paper out | Binary sensor | Indicates that the printer reports a paper fault. |
+| Cover open | Binary sensor | Indicates that the printer reports an open cover. |
+| Error | Binary sensor | Indicates that the printer reports an error. |
+
+The three fault sensors are created only when hardware status is enabled and
+require a working return connection from the printer. With hardware status
+disabled, the Status sensor shows `unknown` when it is not sending. Entities
+become unavailable if the connection check fails.
+
+Text inputs hold up to 255 characters. For longer receipts or explicit barcode
+and QR parameters, use the [automation actions](#automation-actions).
 
 ## Removal
 
