@@ -124,6 +124,30 @@ async def test_duplicate_port_is_rejected(hass: HomeAssistant, printer):
     printer["check"].assert_not_awaited()
 
 
+async def test_local_port_symlink_duplicate_is_rejected(hass: HomeAssistant, printer, tmp_path):
+    port = tmp_path / "ttyUSB0"
+    port.touch()
+    alias = tmp_path / "printer"
+    alias.symlink_to(port)
+    MockConfigEntry(domain=DOMAIN, data=DATA | {"device": str(alias)}).add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}, data=DATA | {"device": str(port)}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    printer["check"].assert_not_awaited()
+
+
+async def test_tx_only_flow_checks_connection_and_reports_failure(hass: HomeAssistant, printer):
+    printer["check"].side_effect = OSError("port unavailable")
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": "user"}, data=DATA | {"status_enabled": False}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "cannot_connect"}
+    printer["close"].assert_awaited_once()
+
+
 async def test_connection_loss_and_recovery(hass: HomeAssistant, printer, caplog):
     entry = await load(hass)
     coordinator = entry.runtime_data

@@ -80,7 +80,9 @@ The same configuration is available in [examples/esphome.yaml](examples/esphome.
 5. Choose **QR701** or **Rongta RP326** in **Printer model**, select its serial port,
    and match the baud rate to your printer. Choose whether hardware status is
    enabled. Setup opens the port and, when enabled, verifies
-   all four status replies. Setup does not print anything.
+   all four status replies. With hardware status disabled, setup can verify only
+   that the serial connection opens, not that the printer is connected or ready.
+   Setup does not print anything.
 
 The serial selector supplies an `esphome-hass://...` URL. `serialx` uses Home
 Assistant's existing ESPHome API connection, including its authentication; there
@@ -239,13 +241,17 @@ the 384-dot print area; reduce module/bar width or payload length.
   does not support its configured queries.
 - Status is polled every 30 seconds. Broken connections are reopened on the next
   poll/action. A status timeout closes the port to discard untagged late replies.
+  This interval balances timely paper and connection fault updates against serial
+  traffic; jobs and polls share a lock, and a manual refresh is available when
+  an immediate update is needed. Transmit-only mode checks the connection without
+  sending status queries.
 - A failed or partially transmitted print is **never automatically replayed**.
 - Serial ports are selected manually. The serial connection does not provide a
   reliable printer identity, so the integration cannot discover a printer or
   track it when its port changes. Reconfigure the entry if the port changes.
-  Duplicate checks compare the selected port identifier; two aliases for the
-  same physical port may not be recognized as duplicates. Use one stable port
-  identifier and configure each physical printer only once.
+  Duplicate checks resolve local filesystem symlinks and compare proxy URLs as
+  selected. Different proxy URLs or adapters for the same printer cannot be
+  reliably identified as duplicates. Configure each physical printer only once.
 - Use the integration's **Reconfigure** menu to change the port, baud, or status
   option. Existing ESPHome entity IDs will not migrate; update your automations.
 
@@ -267,10 +273,12 @@ the 384-dot print area; reduce module/bar width or payload length.
   They do not identify a specific permanent configuration problem, so the
   integration does not create a repair for an ordinary disconnection.
 
-The pinned serialx release is open source and published on PyPI with
-[verified GitHub Actions provenance](https://pypi.org/project/serialx/1.15.1/#provenance).
-The configured port identifier is not a physical printer identifier: aliases
-for one port can evade duplicate detection. Home Assistant brand assets and
+The pinned `serialx==1.15.1` uses the Apache-2.0 license. Its
+[tagged source release](https://github.com/puddly/serialx/releases/tag/v1.15.1),
+[public publishing workflow](https://github.com/puddly/serialx/blob/ca384a0522c4980f802c88a09e9537c3f671fef1/.github/workflows/publish-to-pypi.yml),
+and [PyPI release and verified provenance](https://pypi.org/project/serialx/1.15.1/#provenance)
+are available for review. The configured port identifier is not a physical
+printer identifier. Home Assistant brand assets and
 physical testing across supported hardware revisions remain to be verified.
 
 ```sh

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 
 import probatio as vol
 import serialx
@@ -49,14 +50,22 @@ def schema(defaults):
     )
 
 
-def port_is_configured(hass, device: str, excluding_entry_id: str | None = None) -> bool:
-    """Prevent two configured entries from owning the same serial port."""
-    return any(
-        entry.entry_id != excluding_entry_id
-        and entry.domain == DOMAIN
-        and entry.data.get(CONF_DEVICE) == device
-        for entry in hass.config_entries.async_entries()
+def port_identity(device: str) -> str:
+    """Resolve local port symlinks; leave serialx URLs untouched."""
+    return os.path.realpath(device) if device.startswith("/") else device
+
+
+async def port_is_configured(hass, device: str, excluding_entry_id: str | None = None) -> bool:
+    """Compare current and existing ports, including local symlink aliases."""
+    entries = [
+        entry.data[CONF_DEVICE]
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        if entry.entry_id != excluding_entry_id and CONF_DEVICE in entry.data
+    ]
+    identities = await hass.async_add_executor_job(
+        lambda: [port_identity(port) for port in (device, *entries)]
     )
+    return any(identity == identities[0] for identity in identities[1:])
 
 
 class ReceiptPrinterConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -87,11 +96,12 @@ class ReceiptPrinterConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
-            await self.async_set_unique_id(
-                hashlib.sha256(user_input[CONF_DEVICE].encode()).hexdigest()
+            identity = await self.hass.async_add_executor_job(
+                port_identity, user_input[CONF_DEVICE]
             )
+            await self.async_set_unique_id(hashlib.sha256(identity.encode()).hexdigest())
             self._abort_if_unique_id_configured()
-            if port_is_configured(self.hass, user_input[CONF_DEVICE]):
+            if await port_is_configured(self.hass, user_input[CONF_DEVICE]):
                 return self.async_abort(reason="already_configured")
             error = await self._validate(user_input)
             if error is None:
@@ -105,8 +115,11 @@ class ReceiptPrinterConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors = {}
         if user_input is not None:
-            unique_id = hashlib.sha256(user_input[CONF_DEVICE].encode()).hexdigest()
-            if port_is_configured(self.hass, user_input[CONF_DEVICE], entry.entry_id):
+            identity = await self.hass.async_add_executor_job(
+                port_identity, user_input[CONF_DEVICE]
+            )
+            unique_id = hashlib.sha256(identity.encode()).hexdigest()
+            if await port_is_configured(self.hass, user_input[CONF_DEVICE], entry.entry_id):
                 return self.async_abort(reason="already_configured")
             # The loaded coordinator owns the proxy exclusively. Unload before
             # testing the replacement configuration; restore on validation error.
