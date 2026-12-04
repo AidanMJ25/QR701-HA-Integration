@@ -1,5 +1,6 @@
 """Home Assistant config flow, entity, service and unload coverage."""
 
+import hashlib
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -80,6 +81,7 @@ async def test_user_flow(hass: HomeAssistant, printer):
         await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"] == DATA
+    assert result["result"].unique_id == hashlib.sha256(DATA["device"].encode()).hexdigest()
     printer["close"].assert_awaited()
 
 
@@ -91,6 +93,11 @@ async def test_status_timeout_returns_form(hass: HomeAssistant, printer):
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "no_response"}
     printer["close"].assert_awaited_once()
+    printer["check"].side_effect = None
+    with patch("custom_components.receipt_printer.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == hashlib.sha256(DATA["device"].encode()).hexdigest()
 
 
 @pytest.mark.parametrize(
@@ -111,6 +118,7 @@ async def test_flow_errors_can_recover(hass: HomeAssistant, printer, failure, er
     with patch("custom_components.receipt_printer.async_setup_entry", return_value=True):
         result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
     assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == hashlib.sha256(DATA["device"].encode()).hexdigest()
 
 
 async def test_duplicate_port_is_rejected(hass: HomeAssistant, printer):
@@ -146,6 +154,13 @@ async def test_tx_only_flow_checks_connection_and_reports_failure(hass: HomeAssi
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
     printer["close"].assert_awaited_once()
+    printer["check"].side_effect = None
+    with patch("custom_components.receipt_printer.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], DATA | {"status_enabled": False}
+        )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == hashlib.sha256(DATA["device"].encode()).hexdigest()
 
 
 async def test_connection_loss_and_recovery(hass: HomeAssistant, printer, caplog):
@@ -380,6 +395,14 @@ async def test_reconfigure_failure_restores_original_entry(hass: HomeAssistant, 
     assert result["errors"] == {"base": "no_response"}
     assert entry.data == DATA
     assert entry.state is config_entries.ConfigEntryState.LOADED
+    printer["check"].side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], DATA | {"baudrate": 19200}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["baudrate"] == 19200
 
 
 async def test_model_dropdown(hass: HomeAssistant, printer):
@@ -430,6 +453,10 @@ async def test_rp326_rejects_unsupported_baud(hass: HomeAssistant, printer):
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "unsupported_baudrate"}
     printer["check"].assert_not_awaited()
+    with patch("custom_components.receipt_printer.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == hashlib.sha256(DATA["device"].encode()).hexdigest()
 
 
 async def test_unknown_model_is_rejected_before_opening_port(hass: HomeAssistant, printer):
@@ -439,6 +466,10 @@ async def test_unknown_model_is_rejected_before_opening_port(hass: HomeAssistant
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "unsupported_model"}
     printer["check"].assert_not_awaited()
+    with patch("custom_components.receipt_printer.async_setup_entry", return_value=True):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], DATA)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == hashlib.sha256(DATA["device"].encode()).hexdigest()
 
 
 async def test_reconfigure_model(hass: HomeAssistant, printer):

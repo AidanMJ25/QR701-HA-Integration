@@ -278,8 +278,8 @@ The pinned `serialx==1.15.1` uses the Apache-2.0 license. Its
 [public publishing workflow](https://github.com/puddly/serialx/blob/ca384a0522c4980f802c88a09e9537c3f671fef1/.github/workflows/publish-to-pypi.yml),
 and [PyPI release and verified provenance](https://pypi.org/project/serialx/1.15.1/#provenance)
 are available for review. The configured port identifier is not a physical
-printer identifier. Home Assistant brand assets and
-physical testing across supported hardware revisions remain to be verified.
+printer identifier. The custom integration includes its own Home Assistant brand
+images. Physical testing across supported hardware revisions remains necessary.
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_standalone.py' -v
