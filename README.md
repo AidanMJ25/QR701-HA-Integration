@@ -301,7 +301,7 @@ the 384-dot print area; reduce module/bar width or payload length.
   They do not identify a specific permanent configuration problem, so the
   integration does not create a repair for an ordinary disconnection.
 
-The pinned `serialx==1.15.1` uses the Apache-2.0 license. Its
+The integration requires `serialx>=1.15.1`; version 1.15.1 uses the Apache-2.0 license. Its
 [tagged source release](https://github.com/puddly/serialx/releases/tag/v1.15.1),
 [public publishing workflow](https://github.com/puddly/serialx/blob/ca384a0522c4980f802c88a09e9537c3f671fef1/.github/workflows/publish-to-pypi.yml),
 and [PyPI release and verified provenance](https://pypi.org/project/serialx/1.15.1/#provenance)
